@@ -4,7 +4,7 @@
 // today's sun rides it in gold. Readouts: heliocentric distance, orbital
 // velocity, next season point, next apsis. Computed locally — always live.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import * as A from "astronomy-engine";
 import { useEffect, useState } from "react";
@@ -90,7 +90,7 @@ const dstamp = (t: number): string => {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 };
 
-function OrbitCanvas(_props: CanvasProps) {
+function OrbitCanvas() {
   const state = useFeed(feed);
   const d = state?.data ?? (snapshot as OrbitData);
   const pips: HoloPip[] = [

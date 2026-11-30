@@ -1,6 +1,7 @@
 /** @almanac/engine — public API. Sites consume this; pages are plugins. */
 
-export { HoloCanvas, setHoloPickHandler, setHoloTarget } from "./canvas/HoloCanvas";
+export { HoloCanvas } from "./canvas/HoloCanvas";
+export { setHoloPickHandler, setHoloTarget } from "./canvas/holoState";
 export type { HoloCanvasProps, HoloMark, HoloPip, HoloProject } from "./canvas/HoloCanvas";
 export { Bezel } from "./chrome/Bezel";
 export type { BezelMark } from "./chrome/Bezel";

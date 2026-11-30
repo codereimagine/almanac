@@ -3,7 +3,7 @@
 // Fire) as mint pips; US-monitored volcanoes alert-coded live: ADVISORY in
 // amber, WATCH/WARNING in magenta. Bezel diamonds mark the elevated vents.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { haversineKm, kmMi, HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import { useEffect, useState } from "react";
 import coordsTable from "./gvp-coords.json";
@@ -65,7 +65,7 @@ const feed: DataFeed<GeoData> = {
   },
 };
 
-function GeoCanvas(_props: CanvasProps) {
+function GeoCanvas() {
   const state = useFeed(feed);
   const d = state?.data ?? (snapshot as GeoData);
   const pips: HoloPip[] = Object.values(COORDS).map(([lat, lon]) => ({

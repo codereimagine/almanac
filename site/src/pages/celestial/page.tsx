@@ -4,7 +4,7 @@
 // brightest stars in mint (J2000 catalog, bundled facts). No network — the
 // ephemeris is always live. Readouts: moon phase, subsolar, next full/new moon.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { angularDeg, HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import * as A from "astronomy-engine";
 import { useEffect, useState } from "react";
@@ -110,7 +110,7 @@ const dstamp = (t: number): string => {
 };
 const fmt = (v: number, pos: string, neg: string): string => `${Math.abs(v).toFixed(1)}°${v >= 0 ? pos : neg}`;
 
-function CelCanvas(_props: CanvasProps) {
+function CelCanvas() {
   const state = useFeed(feed);
   const d = state?.data ?? (snapshot as CelData);
   const pips: HoloPip[] = [

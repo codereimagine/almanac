@@ -4,7 +4,7 @@
 // Readouts: hottest/coldest city, max surface wind. Bezel diamonds mark the
 // three hottest longitudes.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { haversineKm, HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import { useEffect, useState } from "react";
 import citiesTable from "./cities.json";
@@ -150,7 +150,7 @@ function dest(lat: number, lon: number, brg: number, dKm: number): [number, numb
   return [lat2, ((lon2 + 540) % 360) - 180];
 }
 
-function WxCanvas(_props: CanvasProps) {
+function WxCanvas() {
   const state = useFeed(feed);
   const d = state?.data ?? (snapshot as WxData);
   const pips: HoloPip[] = d.cities.map((c) => ({
@@ -183,7 +183,8 @@ function WxCanvas(_props: CanvasProps) {
         const [la, lo] = dest(c.lat, c.lon, flow, len * k);
         const q = proj(lo, la);
         if (q) {
-          on ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1]);
+          if (on) X.lineTo(q[0], q[1]);
+          else X.moveTo(q[0], q[1]);
           on = true;
         } else on = false;
       }

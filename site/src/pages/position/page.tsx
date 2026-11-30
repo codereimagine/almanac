@@ -5,7 +5,7 @@
 // the clock, moon on the right. Grant location and your own GNSS fix (magenta)
 // takes the right column. No empty placeholders, ever.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { haversineKm, kmMi, HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import * as A from "astronomy-engine";
 import { useEffect, useState } from "react";
@@ -81,7 +81,7 @@ function useSubPoints(): { sun: Sub; moon: Sub } {
   return s;
 }
 
-function PosCanvas(_props: CanvasProps) {
+function PosCanvas() {
   const state = useFeed(feed);
   const { sun, moon } = useSubPoints();
   const fix = state?.data.fix ?? null;

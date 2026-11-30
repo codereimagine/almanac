@@ -4,7 +4,7 @@
 // observed level + tide direction, next high/low water. Bezel diamonds mark
 // three flagship longitudes.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { haversineKm, kmMi, HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import { useEffect, useState } from "react";
 import snapshot from "./snapshot.json";
@@ -99,7 +99,7 @@ function tideTrend(d: OceanData): string {
 }
 const hhmm = (t: number): string => new Date(t).toISOString().slice(11, 16) + " UTC";
 
-function OceanCanvas(_props: CanvasProps) {
+function OceanCanvas() {
   const state = useFeed(feed);
   const d = state?.data ?? (snapshot as OceanData);
   const pips: HoloPip[] = [

@@ -3,7 +3,7 @@
 // (24h) as pulsing pips at true coordinates, sized/colored by magnitude —
 // exactly the mockup's pips, but real. Bezel diamonds mark the 3 largest.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { haversineKm, kmMi, HoloCanvas, useFeed, type HoloMark, type HoloPip } from "@almanac/engine";
 import { useEffect, useState } from "react";
 import snapshot from "./snapshot.json";
@@ -62,7 +62,7 @@ function magColor(m: number): string {
   return "rgba(127,230,200,.92)";
 }
 
-function SeisCanvas(_props: CanvasProps) {
+function SeisCanvas() {
   const state = useFeed(feed);
   const quakes = state?.data.quakes ?? [];
   const pips: HoloPip[] = quakes.map((q) => ({

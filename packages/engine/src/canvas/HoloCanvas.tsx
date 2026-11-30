@@ -6,11 +6,12 @@
  * → data pips. Nothing else — pixel fidelity by construction.
  */
 
-import { createContext, useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import countries110 from "world-atlas/countries-110m.json";
 import land110 from "world-atlas/land-110m.json";
+import { HoloAccentContext, getHoloPickHandler, getHoloTarget } from "./holoState";
 
 export interface HoloPip {
   lat: number;
@@ -24,31 +25,9 @@ export interface HoloMark {
   color?: string;
 }
 
-/** The active instrument's signature color. When set, the data pips (the ACTIVITY) are drawn
- *  in this color so they MATCH that instrument's flashing dot in the catalog — swiping shows
- *  the dot's color and the globe's activity in the same color. The globe itself stays contract
- *  cyan (no tint); only the pips recolor. No provider => null => each pip keeps its own color. */
-export const HoloAccentContext = createContext<string | null>(null);
-
 /** Rotation lives at module scope so the Earth keeps turning across remounts —
  *  the index swaps the focused instrument's canvas without the globe snapping back. */
 let ROT = 0;
-
-/** The searched place — a bright white pip every HoloCanvas draws until cleared.
- *  Module scope on purpose: the target survives navigating between instruments.
- *  (No crosshairs/rings — the contract bans targets drawn ON the planet.) */
-let TARGET: { lat: number; lon: number } | null = null;
-export function setHoloTarget(t: { lat: number; lon: number } | null): void {
-  TARGET = t;
-}
-
-/** Click-the-planet handler (set by the index, cleared on unmount). The canvas
- *  unprojects the click — orthographic inverse with the live rotation — and
- *  calls back with lat/lon. Clicks off the disc or drags are ignored. */
-let PICK: ((lat: number, lon: number) => void) | null = null;
-export function setHoloPickHandler(fn: ((lat: number, lon: number) => void) | null): void {
-  PICK = fn;
-}
 
 let COAST: number[][][] | null = null;
 function coastlines(): number[][][] {
@@ -92,7 +71,10 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
   const ref = useRef<HTMLCanvasElement>(null);
   const accent = useContext(HoloAccentContext);
   const propsRef = useRef({ pips, marks, overlay, accent });
-  propsRef.current = { pips, marks, overlay, accent };
+  // latest props for the draw loop, updated after commit rather than during render
+  useLayoutEffect(() => {
+    propsRef.current = { pips, marks, overlay, accent };
+  });
 
   useEffect(() => {
     const c = ref.current!;
@@ -119,7 +101,8 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
       down.t = Date.now();
     };
     const onUp = (e: PointerEvent) => {
-      if (!PICK) return;
+      const pick = getHoloPickHandler();
+      if (!pick) return;
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || Date.now() - down.t > 500) return;
       const rect = c.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -130,7 +113,7 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
       const z = Math.sqrt(1 - r2);
       const lat = (Math.asin(dy) * 180) / Math.PI;
       const lon = ((Math.atan2(dx, z) * 180) / Math.PI - ROT + 540 * 3) % 360;
-      PICK(lat, lon > 180 ? lon - 360 : lon);
+      pick(lat, lon > 180 ? lon - 360 : lon);
     };
     c.addEventListener("pointerdown", onDown);
     c.addEventListener("pointerup", onUp);
@@ -217,7 +200,8 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
         for (let lo = -180; lo <= 180; lo += 4) {
           const q = proj(lo, la);
           if (q) {
-            on ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1]);
+            if (on) X.lineTo(q[0], q[1]);
+            else X.moveTo(q[0], q[1]);
             on = true;
           } else on = false;
         }
@@ -229,7 +213,8 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
         for (let la = -88; la <= 88; la += 4) {
           const q = proj(lo, la);
           if (q) {
-            on ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1]);
+            if (on) X.lineTo(q[0], q[1]);
+            else X.moveTo(q[0], q[1]);
             on = true;
           } else on = false;
         }
@@ -244,7 +229,8 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
         for (let i = 0; i < ring.length; i += 2) {
           const q = proj(ring[i][0], ring[i][1]);
           if (q) {
-            on ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1]);
+            if (on) X.lineTo(q[0], q[1]);
+            else X.moveTo(q[0], q[1]);
             on = true;
           } else on = false;
         }
@@ -265,7 +251,8 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
           for (let i = 0; i < ring.length; i += 2) {
             const q = proj(ring[i][0], ring[i][1]);
             if (q) {
-              on ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1]);
+              if (on) X.lineTo(q[0], q[1]);
+              else X.moveTo(q[0], q[1]);
               on = true;
             } else on = false;
           }
@@ -308,8 +295,9 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
       // instrument overlay (animated, in globe space)
       propsRef.current.overlay?.(X, proj, t);
       // the searched place — white-hot pip, brighter pulse than data pips
-      if (TARGET) {
-        const q = proj(TARGET.lon, TARGET.lat);
+      const target = getHoloTarget();
+      if (target) {
+        const q = proj(target.lon, target.lat);
         if (q) {
           const s = 7 * (1 + 0.3 * Math.sin(t / 220));
           X.fillStyle = "rgba(234,249,255,.95)";
@@ -330,7 +318,6 @@ export function HoloCanvas({ pips = [], marks = [], spin = 0.05, overlay }: Holo
       c.removeEventListener("pointerdown", onDown);
       c.removeEventListener("pointerup", onUp);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spin]);
 
   return <canvas ref={ref} style={{ position: "absolute", inset: 0 }} />;

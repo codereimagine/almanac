@@ -9,8 +9,8 @@
  * its preview stats sit on the right, idle auto-cycles every 4.5s.
  */
 
-import { Component, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { HoloAccentContext, setHoloPickHandler, setHoloTarget } from "../canvas/HoloCanvas";
+import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { HoloAccentContext, setHoloPickHandler, setHoloTarget } from "../canvas/holoState";
 import { useFeed } from "../feeds/feed";
 import { haversineKm } from "../geo";
 import { runProbe } from "../probes";
@@ -104,20 +104,28 @@ function useUtc(): string {
   return utc;
 }
 
+/** Star positions are random, so they are made once per count outside render
+ *  (render must stay pure) and reused, as a memo would. */
+const STARS = new Map<number, { id: number; left: string; top: string; size: number; tw: string; twd: string }[]>();
+function starsFor(n: number) {
+  let s = STARS.get(n);
+  if (!s) {
+    s = Array.from({ length: n }, (_, i) => ({
+      id: i,
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      size: Math.random() < 0.85 ? 1 : 2,
+      tw: `${2 + Math.random() * 4}s`,
+      twd: `${Math.random() * 4}s`,
+    }));
+    STARS.set(n, s);
+  }
+  return s;
+}
+
 /** Twinkling starfield — the almanac looks at Earth from space. */
 function Starfield({ n = 120 }: { n?: number }) {
-  const stars = useMemo(
-    () =>
-      Array.from({ length: n }, (_, i) => ({
-        id: i,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        size: Math.random() < 0.85 ? 1 : 2,
-        tw: `${2 + Math.random() * 4}s`,
-        twd: `${Math.random() * 4}s`,
-      })),
-    [n],
-  );
+  const stars = starsFor(n);
   return (
     <div id="alm-stars">
       {stars.map((s) => (
@@ -250,19 +258,18 @@ function IndexView({
   const n = registry.pages.length;
 
   const QU = q.trim().toUpperCase();
-  const [remote, setRemote] = useState<GazetteerEntry[]>([]);
+  const [found, setFound] = useState<{ q: string; hits: GazetteerEntry[] }>({ q: "", hits: [] });
+  // results belong to the query that asked for them; a short or changed query shows none
+  const remote = QU.length >= 2 && found.q === QU ? found.hits : [];
   const seq = useRef(0);
 
   // live geocoding — debounced, stale responses dropped, failure = silent local fallback
   useEffect(() => {
-    if (QU.length < 2) {
-      setRemote([]);
-      return;
-    }
+    if (QU.length < 2) return;
     const my = ++seq.current;
     const t = setTimeout(() => {
-      void geocodeSearch(QU).then((found) => {
-        if (seq.current === my) setRemote(found);
+      void geocodeSearch(QU).then((hits) => {
+        if (seq.current === my) setFound({ q: QU, hits });
       });
     }, 300);
     return () => clearTimeout(t);
@@ -313,7 +320,6 @@ function IndexView({
       pick({ name, lat: +lat.toFixed(2), lon: +lon.toFixed(2), tz: bd <= 25 ? best?.tz : undefined });
     });
     return () => setHoloPickHandler(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gazetteer]);
 
   useEffect(() => {

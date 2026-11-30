@@ -2,7 +2,7 @@
 // HoloCanvas is the 1:1 port of almanac-fused.html's globe — this page is now
 // pixel-faithful to the locked design. Subsolar lives as data in the readouts.
 
-import type { AlmanacPage, CanvasProps, DataFeed } from "@almanac/engine";
+import type { AlmanacPage, DataFeed } from "@almanac/engine";
 import { HoloCanvas } from "@almanac/engine";
 import { useEffect, useState } from "react";
 
@@ -73,7 +73,7 @@ function RightCol() {
   );
 }
 
-function CalCanvas(_props: CanvasProps) {
+function CalCanvas() {
   return <HoloCanvas />;
 }
 
