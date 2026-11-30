@@ -1,9 +1,9 @@
 // Snapshot generator for 06 STARS · PLANETS — mirrors page.tsx compute() exactly.
-// Usage: node /tmp/make-celestial-snapshot.mjs > site/src/pages/celestial/snapshot.json
+// Usage (from site/): node tools/make-celestial-snapshot.mjs > src/pages/celestial/snapshot.json
 import { readFileSync } from "fs";
 import * as A from "astronomy-engine";
 
-const STARS = JSON.parse(readFileSync("site/src/pages/celestial/stars.json", "utf8"));
+const STARS = JSON.parse(readFileSync(new URL("../src/pages/celestial/stars.json", import.meta.url), "utf8"));
 const PLANETS = [
   ["MERCURY", A.Body.Mercury], ["VENUS", A.Body.Venus], ["MARS", A.Body.Mars],
   ["JUPITER", A.Body.Jupiter], ["SATURN", A.Body.Saturn],
