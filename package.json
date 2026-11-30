@@ -9,5 +9,11 @@
     "build": "npm --workspace site run build",
     "preview": "npm --workspace site run preview",
     "test": "npm --workspace site run test"
+  },
+  "overrides": {
+    "glob": "14.0.3",
+    "minimatch@^10.0.0": "11.0.3",
+    "@trickfilm400/rollup-plugin-off-main-thread": "4.0.0",
+    "deepmerge": "4.1.2"
   }
 }
