@@ -111,13 +111,33 @@ describe("site · all instruments", () => {
         expect(page.feed!.snapshot).toBeTruthy();
       });
 
-      // skipped, not passed, where an instrument has no live feed (calibration is constants only)
-      it.skipIf(!page.feed?.fetchLive)("live feed matches the snapshot's shape (offline replay)", async () => {
-        const live = (await page.feed!.fetchLive!()) as Record<string, unknown>;
-        sameShape(live, page.feed!.snapshot as Record<string, unknown>);
-      });
+      if (page.feed?.fetchLive) {
+        it("live feed matches the snapshot's shape (offline replay)", async () => {
+          const live = (await page.feed!.fetchLive!()) as Record<string, unknown>;
+          sameShape(live, page.feed!.snapshot as Record<string, unknown>);
+        });
+      } else {
+        // no live feed by design (calibration = fixed reference constants): test what it
+        // shows instead — every snapshot value is a real number or non-empty text
+        it("snapshot-only: every reference value is valid", () => {
+          expect(page.feed, "an instrument with no live feed must still ship its snapshot").toBeTruthy();
+          const snap = page.feed!.snapshot as Record<string, unknown>;
+          expect(Object.keys(snap).length).toBeGreaterThan(0);
+          for (const [k, v] of Object.entries(snap)) {
+            if (typeof v === "number") expect(Number.isFinite(v), `"${k}" finite`).toBe(true);
+            else expect(typeof v === "string" && v.length > 0, `"${k}" non-empty text`).toBe(true);
+          }
+        });
+      }
 
-      it.skipIf(!page.probe || !page.feed)("place readout works on the snapshot (London)", async () => {
+      if (!page.probe) {
+        // no place readout by design (calibration: constants; orbit: the same from every
+        // place on Earth). Test the real app path: picking a city runs runProbe, which
+        // must return null (no row shown) and never throw.
+        it("picking a place shows no readout and does not break (London)", async () => {
+          await expect(runProbe(page, LONDON, page.feed?.snapshot)).resolves.toBeNull();
+        });
+      } else it.skipIf(!page.feed)("place readout works on the snapshot (London)", async () => {
         const cells = await page.probe!(LONDON, page.feed!.snapshot);
         expect(Array.isArray(cells)).toBe(true);
         expect(cells.length).toBeGreaterThan(0);
